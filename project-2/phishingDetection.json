@@ -1,0 +1,456 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "downloadAttachments": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2.1,
+      "position": [
+        -1280,
+        160
+      ],
+      "id": "1c526d31-032f-4542-bbea-51ee76a4fa23",
+      "name": "INBOX1",
+      "executeOnce": false,
+      "alwaysOutputData": true,
+      "credentials": {
+        "imap": {
+          "id": "43WpyBWFDsMV5iDG",
+          "name": "IMAP account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "limit": 1,
+        "filters": {
+          "q": "={{ $json.gmailSearchWithAngles || $json.gmailSearchNoAngles }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "0b6f6c8b-9644-4ca0-a208-e9e40d36988e",
+      "name": "phishing_label",
+      "webhookId": "70b50cf6-8d46-43f2-9681-3b57f8a67b3f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "NQmhk5JoXGdNrvRL",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.messageIdHeader }}",
+        "labelIds": [
+          "Label_5297020123844397731"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        176
+      ],
+      "id": "57d60bcf-dcbe-424b-b7e0-1798fa56be6f",
+      "name": "Suspicious_label1",
+      "webhookId": "70b50cf6-8d46-43f2-9681-3b57f8a67b3f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "NQmhk5JoXGdNrvRL",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.0-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.0-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "You are a cybersecurity email analyst.\n\nYou are given:\n- Subject and sender info\n- Full email body\n- A heuristic phishing score (0-100)\n- A list of heuristic warning reasons\n\nYour task:\n1. Decide if the email is Safe, Suspicious, or Phishing.\n2. Explain briefly why.\n3. Suggest an action: \"Allow\", \"Quarantine\", or \"Block\".\n\nOutput strictly in JSON:\n{\n  \"classification\": \"Safe | Suspicious | Phishing\",\n  \"confidence\": \"Low | Medium | High\",\n  \"explanation\": \"...\",\n  \"recommended_action\": \"Allow | Quarantine | Block\"\n}\n",
+              "role": "model"
+            },
+            {
+              "content": "={\n  \"subject\": \"{{$json.subject}}\",\n  \"from\": \"{{$json.from}}\",\n  \"text\": \"{{$json.text}}\",\n  \"heuristicScore\": \"{{$json.heuristicScore}}\",\n  \"heuristicReasons\": \"{{$json.heuristicReasons}}\"\n}\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        -944,
+        384
+      ],
+      "id": "b3bc5a59-8c64-47f1-b972-3c52d14dc305",
+      "name": "Message a model3",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "tm79QE9sd8CN2lG5",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -704,
+        176
+      ],
+      "id": "0909dddd-7944-434c-bfba-d0320d06b629",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const h = $json.heuristicClass;\nconst a = $json.classification;\n\nlet finalClass = h;\nlet finalAction = $json.heuristicAction;\nlet ensembleReason = \"heuristic-only\";\n\nif (a) {\n  ensembleReason = \"ensemble\";\n  if (a === \"Phishing\" || h === \"Phishing\") {\n    finalClass = \"Phishing\";\n    finalAction = \"Quarantine\";\n  } else if (a === \"Suspicious\" || h === \"Suspicious\") {\n    finalClass = \"Suspicious\";\n    finalAction = \"Quarantine\";\n  } else {\n    finalClass = \"Safe\";\n    finalAction = \"Allow\";\n  }\n}\n\nreturn [{\n  json: {\n    ...$json,\n    finalClass,\n    finalAction,\n    ensembleReason\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -528,
+        176
+      ],
+      "id": "dd06b4f4-cdbd-4a24-bc63-f9d97908d9c5",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.id }}",
+        "labelIds": [
+          "Label_7190613123066502918"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "b11f99f8-8647-49e7-87f8-659ed01a701d",
+      "name": "phishing_label1",
+      "webhookId": "70b50cf6-8d46-43f2-9681-3b57f8a67b3f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "NQmhk5JoXGdNrvRL",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.id }}\n",
+        "labelIds": [
+          "Label_5297020123844397731"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        224,
+        176
+      ],
+      "id": "1593d035-c4b3-48fc-9035-cd2baa6192b7",
+      "name": "Suspicious_label2",
+      "webhookId": "70b50cf6-8d46-43f2-9681-3b57f8a67b3f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "NQmhk5JoXGdNrvRL",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Paste whole block into your Function node (it runs on `items`)\nconst SHORTENERS = [\"bit.ly\",\"t.co\",\"tinyurl.com\",\"goo.gl\",\"ow.ly\",\"buff.ly\",\"is.gd\",\"shorturl.at\"];\nconst DANGEROUS_EXTS = [\"exe\",\"scr\",\"js\",\"vbs\",\"bat\",\"cmd\",\"msi\",\"jar\",\"ps1\",\"com\",\"pif\",\"cpl\"];\n\nfunction stripHtml(html) {\n  if (!html) return \"\";\n  return html.replace(/<\\/?[^>]+(>|$)/g, \" \").replace(/\\s+/g, \" \").trim();\n}\nfunction extractLinks(text) {\n  if (!text) return [];\n  const urlRegex = /https?:\\/\\/[^\\s\"'<>]+/ig;\n  const matches = text.match(urlRegex) || [];\n  return [...new Set(matches)];\n}\nfunction getDomain(u) {\n  try { return new URL(u).hostname.replace(/^www\\./i,\"\").toLowerCase(); }\n  catch(e){ return null; }\n}\n\nreturn items.map(item => {\n  const jsonIn = item.json || {};\n  // flexible header extraction\n  const headers = jsonIn.headers || jsonIn.metadata || jsonIn.rawHeaders || {};\n  // ----- robust message-id extraction -----\n  let messageIdHeader = null;\n  // common direct fields\n  if (jsonIn[\"message-id\"]) messageIdHeader = jsonIn[\"message-id\"];\n  if (!messageIdHeader && jsonIn.messageId) messageIdHeader = jsonIn.messageId;\n  // metadata\n  if (!messageIdHeader && jsonIn.metadata && jsonIn.metadata[\"message-id\"]) messageIdHeader = jsonIn.metadata[\"message-id\"];\n  // header keys\n  if (!messageIdHeader && headers) {\n    messageIdHeader = headers[\"message-id\"] || headers[\"Message-ID\"] || headers[\"messageId\"] || headers[\"MessageId\"] || null;\n  }\n  // fallback: raw text\n  if (!messageIdHeader && typeof jsonIn.raw === \"string\") {\n    const m = jsonIn.raw.match(/message-id[:\\s]*<?([^>\\s]+)>?/i);\n    if (m && m[1]) messageIdHeader = `<${m[1]}>`;\n  }\n  messageIdHeader = messageIdHeader ? messageIdHeader.toString().trim() : null;\n\n  // Normalize fields\n  const subject = (jsonIn.subject || jsonIn[\"Subject\"] || \"\").toString();\n  const fromRaw = (jsonIn.from || jsonIn.fromRaw || jsonIn[\"From\"] || \"\").toString();\n  const fromEmailMatch = (fromRaw.match(/([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,})/) || [null,null]);\n  const fromEmail = (fromEmailMatch[1] || \"\").toLowerCase();\n  const fromName = (fromRaw.replace(fromEmailMatch[0]||\"\",\"\").replace(/[\"<>]/g,\"\").trim()) || (jsonIn.fromName || \"\");\n  const senderDomain = fromEmail ? fromEmail.split(\"@\").pop().toLowerCase() : \"\";\n\n  const textPlain = (jsonIn.textPlain || jsonIn.text || \"\").toString();\n  const textHtml = (jsonIn.textHtml || jsonIn.html || \"\").toString();\n  const bodyText = (textPlain + \" \" + stripHtml(textHtml)).trim();\n  const textLower = bodyText.toLowerCase() + \" \" + subject.toLowerCase();\n\n  // links / attachments\n  const links = extractLinks((jsonIn.html || \"\") + \" \" + bodyText);\n  const linkDomains = [...new Set(links.map(getDomain).filter(Boolean))];\n  const attachments = Array.isArray(jsonIn.attachments) ? jsonIn.attachments : (jsonIn.binary ? Object.keys(jsonIn.binary) : []);\n  const attachmentExts = attachments.map(a => {\n    const name = (typeof a === \"string\" ? a : (a.fileName || a.filename || \"\")).toString().toLowerCase();\n    const m = name.match(/\\.([a-z0-9]{1,6})$/);\n    return m ? m[1] : null;\n  }).filter(Boolean);\n\n  // headers auth hints\n  const authHeader = (headers[\"authentication-results\"] || headers[\"arc-authentication-results\"] || headers[\"auth-results\"] || \"\").toString().toLowerCase();\n\n  // ----- scoring -----\n  let score = 0;\n  const reasons = [];\n\n  // keyword groups\n  const urgentWords = [\"verify\",\"verify your account\",\"verify now\",\"account\",\"suspend\",\"suspended\",\"immediately\",\"urgent\",\"action required\",\"confirm\",\"login\"];\n  const financialWords = [\"payment\",\"invoice\",\"bank\",\"refund\",\"billing\",\"card\",\"wire\",\"transaction\"];\n\n  for (const w of urgentWords) if (textLower.includes(w)) { reasons.push(`Detected suspicious phrase: \"${w}\"`); score += 12; }\n  for (const w of financialWords) if (textLower.includes(w)) { reasons.push(`Detected financial phrase: \"${w}\"`); score += 8; }\n\n  // links\n  if (links.length > 0) {\n    reasons.push(`Contains ${links.length} link(s)`);\n    score += Math.min(30, links.length * 8);\n    // shortened\n    const foundShort = linkDomains.filter(d => SHORTENERS.includes(d));\n    if (foundShort.length) { reasons.push(`Shortened link(s): ${[...new Set(foundShort)].join(\", \")}`); score += 20; }\n    // IP links\n    const ipLink = links.find(l => /https?:\\/\\/\\d{1,3}(\\.\\d{1,3}){3}(:\\d+)?(\\/|$)/.test(l));\n    if (ipLink) { reasons.push(`Direct IP address used in link: ${ipLink}`); score += 25; }\n    // untrusted domains (very simple whitelist)\n    const SAFE_DOMAINS = [\"google.com\",\"gmail.com\",\"microsoft.com\",\"outlook.com\",\"apple.com\",\"amazon.com\",\"facebook.com\",\"linkedin.com\",\"paypal.com\"];\n    const suspiciousLinkDomains = linkDomains.filter(d => !SAFE_DOMAINS.some(sd => d.endsWith(sd)));\n    if (suspiciousLinkDomains.length) { reasons.push(\"External link(s) point to untrusted domain(s)\"); score += 12; }\n  }\n\n  // anchor text mismatch (best-effort)\n  if (jsonIn.html) {\n    try {\n      const anchorRegex = /<a[^>]+href=[\"']([^\"']+)[\"'][^>]*>([^<]+)<\\/a>/ig;\n      let m, mism = [];\n      while ((m = anchorRegex.exec(jsonIn.html)) !== null) {\n        const href = m[1];\n        const text = m[2];\n        const td = (text.match(/[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/) || [null])[0];\n        const hd = getDomain(href);\n        if (td && hd && td.replace(/^www\\./i,\"\").toLowerCase() !== hd) mism.push(`${td} → ${hd}`);\n      }\n      if (mism.length) { reasons.push(`Link text/domain mismatch: ${mism.slice(0,3).join(\"; \")}`); score += 25; }\n    } catch(e){}\n  }\n\n  // reply-to mismatch\n  const replyToRaw = (headers[\"reply-to\"] || headers[\"Reply-To\"] || jsonIn.replyTo || \"\").toString();\n  if (replyToRaw && fromEmail && replyToRaw.toLowerCase().includes(\"@\") && replyToRaw.toLowerCase() !== fromEmail) {\n    reasons.push(`Reply-To (${replyToRaw}) differs from From (${fromEmail})`);\n    score += 18;\n  }\n\n  // suspicious sender patterns\n  if (!senderDomain) { reasons.push(\"No valid sender email parsed\"); score += 15; }\n  else {\n    if (senderDomain.match(/[-]{2,}/) || senderDomain.match(/^[0-9]/)) { reasons.push(`Suspicious sender domain format: ${senderDomain}`); score += 10; }\n    if (senderDomain.split(\".\").length >= 4) { reasons.push(`Unusually deep subdomain: ${senderDomain}`); score += 8; }\n    // free mail used for account-related topic\n    if (senderDomain.includes(\"gmail.com\") || senderDomain.includes(\"yahoo.com\") || senderDomain.includes(\"hotmail.com\")) {\n      if (subject.toLowerCase().includes(\"account\") || textLower.includes(\"account\")) {\n        reasons.push(\"Free email (gmail/yahoo/etc.) used for account/financial message\");\n        score += 18;\n      }\n    }\n  }\n\n  // attachments\n  const dangerousExtFound = attachmentExts.filter(e => DANGEROUS_EXTS.includes(e));\n  if (dangerousExtFound.length) { reasons.push(`Dangerous attachment extension(s): ${[...new Set(dangerousExtFound)].join(\", \")}`); score += 30; }\n\n  // SPF/DKIM hint\n  if (authHeader) {\n    if (!authHeader.includes(\"dkim=pass\") && !authHeader.includes(\"spf=pass\")) {\n      reasons.push(\"SPF/DKIM verification missing or failed\");\n      score += 12;\n    }\n  } else {\n    reasons.push(\"SPF/DKIM verification header missing\");\n    score += 6;\n  }\n\n  // urgency / punctuation heuristics\n  if ((subject.match(/urgent|immediately|action required/i) || []).length) { score += 8; }\n  const capsRatio = (bodyText.match(/[A-Z]/g) || []).length / Math.max(1, bodyText.length);\n  if (capsRatio > 0.08 && bodyText.length < 400) { reasons.push(\"Unnatural capitalization pattern\"); score += 6; }\n  if ((bodyText.match(/!/g) || []).length >= 3) { reasons.push(\"Multiple exclamation marks\"); score += 5; }\n\n  // Final bounding / classification\n  score = Math.min(100, Math.max(0, Math.round(score)));\n  let heuristicRiskLevel = \"Low\", heuristicClass = \"Safe\", heuristicAction = \"Allow\";\n  if (score >= 70) { heuristicRiskLevel = \"High\"; heuristicClass = \"Phishing\"; heuristicAction = \"Quarantine\"; }\n  else if (score >= 40) { heuristicRiskLevel = \"Medium\"; heuristicClass = \"Suspicious\"; heuristicAction = \"Quarantine\"; }\n\n  // Confidence (simple)\n  const confidence = score >= 70 ? \"High\" : (score >= 40 ? \"Medium\" : \"Low\");\n\n  // Gmail search helper (use both forms)\n  const gmailSearchWithAngles = messageIdHeader ? `rfc822msgid:${messageIdHeader}` : null;\n  const gmailSearchNoAngles  = messageIdHeader ? `rfc822msgid:${messageIdHeader.replace(/^<|>$/g,\"\")}` : null;\n\n  // Build final output\n  const out = {\n    subject,\n    fromRaw,\n    fromName,\n    fromEmail,\n    senderDomain,\n    replyTo: replyToRaw,\n    textPlain,\n    textHtml,\n    body: bodyText,\n    links,\n    linkDomains,\n    attachments,\n    attachmentExtensions: attachmentExts,\n    foundKeywords: [], // optional: could populate with matches\n    reasons: [...new Set(reasons)],\n    score,\n    heuristicScore: score,\n    heuristicRiskLevel,\n    heuristicClass,\n    heuristicAction,\n    confidence,\n    recommendedAction: heuristicAction === \"Quarantine\" ? \"Quarantine\" : (heuristicAction === \"Allow\" ? \"Allow\" : \"Review\"),\n    messageIdHeader,\n    gmailSearchWithAngles,\n    gmailSearchNoAngles,\n    uid: jsonIn.attributes?.uid || jsonIn.uid || null,\n    imapId: jsonIn.id || jsonIn.imapId || null,\n    headers: headers\n  };\n\n  return { json: out };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1056,
+        160
+      ],
+      "id": "cef398ba-f3eb-46d5-bb83-5190dba5859c",
+      "name": "Preprocess Email1"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.finalAction }}",
+                    "rightValue": "Quarantine",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "0b95f83e-f5bf-4ba4-83f9-f5dbc9cde254"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Quarantine"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7307dbf4-947a-4223-993c-c33525130b8a",
+                    "leftValue": "={{ $json.finalAction }}",
+                    "rightValue": "Phishing",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Phishing"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "45891b8f-f6d3-47c7-a153-66e2b31c3bb0",
+                    "leftValue": "={{ $json.finalClass }}",
+                    "rightValue": "Suspicious",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Suspicious"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "2b699e88-c4b5-4549-908d-00e23971750b",
+                    "leftValue": "={{ $json.finalClass }}",
+                    "rightValue": "Safe",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Safe"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "074bc513-e291-4284-bc97-341e2677db1f",
+                    "leftValue": "={{ $json.finalClass }}",
+                    "rightValue": "Allow",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Allow"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        -288,
+        128
+      ],
+      "id": "16043863-dbab-416b-9778-e1c03ab010f4",
+      "name": "Classification Router1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "INBOX1": {
+      "main": [
+        [
+          {
+            "node": "Preprocess Email1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "phishing_label": {
+      "main": [
+        [
+          {
+            "node": "phishing_label1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Suspicious_label1": {
+      "main": [
+        [
+          {
+            "node": "Suspicious_label2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model3": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "Classification Router1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preprocess Email1": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Message a model3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classification Router1": {
+      "main": [
+        [
+          {
+            "node": "phishing_label",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "phishing_label",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Suspicious_label1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "",
+  "meta": {
+    "instanceId": "f457e1a35701a753133b9b9832d0125e577b365effe2f89b00913d4f32821f3f"
+  },
+  "tags": []
+}

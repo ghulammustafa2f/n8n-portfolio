@@ -1,0 +1,528 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1072,
+        32
+      ],
+      "id": "c15172a8-272d-4294-87d4-da6128f9f821",
+      "name": "Schedule Trigger1"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          },
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -672,
+        32
+      ],
+      "id": "5748d1f9-2011-464c-a9e9-d84d68fc4ba6",
+      "name": "HTTP Request",
+      "retryOnFail": false,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9f0b29f4-575c-4348-b1c9-08d368e0b3b2",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -464,
+        32
+      ],
+      "id": "dc0043ff-ce4b-4a10-b0b8-b594696ab9ff",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "sendTo": "fkpikachu5@gmail.com",
+        "subject": "🚨 Website Down / SSL Expiring Soon",
+        "emailType": "text",
+        "message": "=Hello Team,  ✅ A new website status check was completed at: {{$now}}.  Here are the details:  - 🌐 **URL Checked:** https://www.google.com   - 🧾 **Status Code:** {{$json[\"statusCode\"]}}   - 📩 **Status Message:** {{$json[\"statusMessage\"]}}   - 🕒 **Cache-Control:** {{$json[\"headers\"][\"cache-control\"]}}   - 🧭 **Content Type:** {{$json[\"headers\"][\"content-type\"]}}    Everything seems to be working as expected.   This is an automated notification from your **Website Monitoring Bot**. No further action is required unless the status code is different from 200.  Best Regards,   🔸 Monitoring System   📡 Automated Workflow",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "2c3463b4-dcba-4318-8770-c4bfbb134adf",
+      "name": "Send a message2",
+      "webhookId": "a4353dbf-1893-45c2-a6b5-933a54b98b27",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "NQmhk5JoXGdNrvRL",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1XsGOpaWpYSGrvyGr-PiXoKg6NzlOvL93GC_Xsh8ZRPI",
+          "mode": "list",
+          "cachedResultName": "Lead Intake Form",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XsGOpaWpYSGrvyGr-PiXoKg6NzlOvL93GC_Xsh8ZRPI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XsGOpaWpYSGrvyGr-PiXoKg6NzlOvL93GC_Xsh8ZRPI/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $now.toISO() }}",
+            "Website URL": "={{ $json['Website URL'] }}",
+            "Status (Up / Down)": "={{ $('If').item.json.statusCode ? 'Up' : 'Down' }}",
+            "Status Code": "={{ $json['Status Code'] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Website URL",
+              "displayName": "Website URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status (Up / Down)",
+              "displayName": "Status (Up / Down)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status Code",
+              "displayName": "Status Code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -32,
+        208
+      ],
+      "id": "dc25a1c9-6762-4a04-80ce-ca08c2eb000a",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "cXZQvsfm0WVGwnno",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f08c5065-0aa9-4913-b808-a08e9aca2a9a",
+              "name": "=Timestamp",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "f5bed2d8-80ef-43b9-9f05-123a14dd6142",
+              "name": "=Website URL",
+              "value": "={{ $('Edit Fields2').item.json.url }}",
+              "type": "string"
+            },
+            {
+              "id": "b17a53ff-a1bb-48ad-a349-c9e091a67594",
+              "name": "Status (Up / Down)",
+              "value": "={{ $('If').item.json.statusMessage}}",
+              "type": "string"
+            },
+            {
+              "id": "d85acf1a-cebe-4c9c-afbc-0f175a74ac23",
+              "name": "Status Code",
+              "value": "={{ $json.error.code }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -256,
+        208
+      ],
+      "id": "fa062243-2ea3-450a-b5ce-38c30719ffc4",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2fddb49e-b7b4-435f-a6bf-16f907d97938",
+              "leftValue": "={{ Math.floor( ( new Date($json.expiryDate).getTime() - new Date().getTime() ) / (1000 * 60 * 60 * 24) ) }}",
+              "rightValue": 5,
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -256,
+        16
+      ],
+      "id": "80ee5a8b-aee2-432a-8497-b5f39462d1c1",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f08c5065-0aa9-4913-b808-a08e9aca2a9a",
+              "name": "=Timestamp",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "f5bed2d8-80ef-43b9-9f05-123a14dd6142",
+              "name": "=Website URL",
+              "value": "={{ $('Edit Fields2').item.json.url }}",
+              "type": "string"
+            },
+            {
+              "id": "b17a53ff-a1bb-48ad-a349-c9e091a67594",
+              "name": "Status (Up / Down)",
+              "value": "={{ $('If').item.json.statusMessage }}",
+              "type": "string"
+            },
+            {
+              "id": "d85acf1a-cebe-4c9c-afbc-0f175a74ac23",
+              "name": "Status Code",
+              "value": "={{ $('If').item.json.statusCode }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ],
+      "id": "64bd820e-155a-4ae4-b8cd-58ed5723b393",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "77d46797-e3bb-4230-bca7-21d25d550a9e",
+              "name": "url",
+              "value": "https://github.com",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -880,
+        32
+      ],
+      "id": "0857640d-30a6-4323-9b39-17efc4c81e67",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1XsGOpaWpYSGrvyGr-PiXoKg6NzlOvL93GC_Xsh8ZRPI",
+          "mode": "list",
+          "cachedResultName": "Lead Intake Form",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XsGOpaWpYSGrvyGr-PiXoKg6NzlOvL93GC_Xsh8ZRPI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XsGOpaWpYSGrvyGr-PiXoKg6NzlOvL93GC_Xsh8ZRPI/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $now.toISO() }}",
+            "Website URL": "={{ $json['Website URL'] }}",
+            "Status (Up / Down)": "={{ $('If').item.json.statusCode ? 'Up' : 'Down' }}",
+            "Status Code": "={{ $json['Status Code'] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Website URL",
+              "displayName": "Website URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status (Up / Down)",
+              "displayName": "Status (Up / Down)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status Code",
+              "displayName": "Status Code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        0
+      ],
+      "id": "bc161c94-279e-4e3c-bf9b-2989b6fab6fa",
+      "name": "Append row in sheet2",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "cXZQvsfm0WVGwnno",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message2": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Send a message2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "",
+  "meta": {
+    "instanceId": "f457e1a35701a753133b9b9832d0125e577b365effe2f89b00913d4f32821f3f"
+  },
+  "tags": []
+}
